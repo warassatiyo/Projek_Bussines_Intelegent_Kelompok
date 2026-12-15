@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BI Dashboard — Estimasi Harga Rumah Jabodetabek (MLR)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-icon">BI</div>
+        <div class="brand-text">
+          <h1>Jabodetabek House</h1>
+          <span>Multiple Linear Regression</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <div class="nav-label">Menu Utama</div>
+        <button class="nav-btn active" data-tab="overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+            <rect x="14" y="14" width="7" height="7" rx="1" />
+          </svg>
+          Ringkasan Eksekutif
+        </button>
+        <button class="nav-btn" data-tab="estimator">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" />
+          </svg>
+          Estimator Harga
+        </button>
+        <button class="nav-btn" data-tab="eda">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 3v18h18" />
+            <path d="M7 14l4-4 4 3 5-6" />
+          </svg>
+          Eksplorasi Data (EDA)
+        </button>
+
+        <div class="nav-label">Pemodelan & Statistik</div>
+        <button class="nav-btn" data-tab="model">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 3" />
+          </svg>
+          Evaluasi & Diagnostik
+        </button>
+        <button class="nav-btn" data-tab="coefficients">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 20h16M4 14h10M4 8h14" />
+          </svg>
+          Koefisien & Faktor
+        </button>
+
+        <div class="nav-label">Data & Laporan</div>
+        <button class="nav-btn" data-tab="explorer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <ellipse cx="12" cy="5" rx="9" ry="3" />
+            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+            <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3" />
+          </svg>
+          Data Rumah & Ekspor
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="model-badge">
+          <span>Model Terpilih (Testing RMSE)</span>
+          <strong id="sidebar-best-model">Memuat...</strong>
+          <span id="sidebar-data-info">-</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" id="menuToggle" aria-label="Buka Menu">☰</button>
+          <div>
+            <div class="page-title" id="topbar-title">Ringkasan Eksekutif</div>
+            <div class="page-subtitle">Business Intelligence — Estimasi Harga Properti Jabodetabek (Kaggle /
+              rumah123.com)</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span class="pill"><span class="pill-dot"></span><span id="topbar-r2">R²: -</span></span>
+          <button type="button" class="btn-outline" onclick="window.print()">Cetak / PDF</button>
+          <a href="/api/export/12_dashboard_house.csv" class="btn-primary">
+            Unduh CSV Power BI
+          </a>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <!-- TAB 1: POWER BI INTERACTIVE CANVAS -->
+        <section class="tab-panel active" id="tab-overview">
+          <!-- Power BI Slicer Bar -->
+          <div class="slicer-bar">
+            <div class="slicer-header">
+              <div class="slicer-title">
+                <span>Filter & Slicer Interaktif (Cross-Filtering ala Power BI)</span>
+                <span class="cross-hint">Klik batang kota atau baris matriks untuk filter cepat</span>
+              </div>
+              <button type="button" class="btn-outline" id="btn-reset-slicers">Reset Semua Filter</button>
+            </div>
+            <div class="slicer-grid">
+              <div class="slicer-item">
+                <label>Kota / Wilayah</label>
+                <select class="form-control" id="pbi-city">
+                  <option value="Semua">Semua Kota</option>
+                </select>
+              </div>
+              <div class="slicer-item">
+                <label>Split Data</label>
+                <select class="form-control" id="pbi-split">
+                  <option value="Semua">Semua (Train + Test)</option>
+                  <option value="Testing">Testing (659 unit)</option>
+                  <option value="Training">Training (2.636 unit)</option>
+                </select>
+              </div>
+              <div class="slicer-item">
+                <label>Sertifikat</label>
+                <select class="form-control" id="pbi-cert">
+                  <option value="Semua">Semua Sertifikat</option>
+                </select>
+              </div>
+              <div class="slicer-item">
+                <label>Status Perabot</label>
+                <select class="form-control" id="pbi-furn">
+                  <option value="Semua">Semua Perabot</option>
+                </select>
+              </div>
+              <div class="slicer-item">
+                <label>Segmen Luas Bangunan</label>
+                <select class="form-control" id="pbi-size">
+                  <option value="all">Semua Ukuran</option>
+                  <option value="0-70">Kecil (≤ 70 m²)</option>
+                  <option value="71-150">Menengah (71–150 m²)</option>
+                  <option value="151-300">Besar (151–300 m²)</option>
+                  <option value="301-9999">Mewah (> 300 m²)</option>
+                </select>
+              </div>
+            </div>
+            <div class="filter-chips" id="pbi-chips"></div>
+          </div>
+
+          <!-- 6 Synchronized KPIs -->
+          <div class="kpi-grid" id="overview-kpis"></div>
+
+          <!-- Row 1: City Bar (Clickable) + Certificate Donut -->
+          <div class="grid-1-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Komposisi Sertifikat Properti</div>
+                  <div class="card-desc">Proporsi unit terfilter berdasarkan jenis sertifikat</div>
+                </div>
+              </div>
+              <div class="chart-box"><canvas id="chartPbiCert"></canvas></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Median & Rata-Rata Harga per Kota</div>
+                  <div class="card-desc">Klik batang kota untuk cross-filter seluruh dashboard</div>
+                </div>
+              </div>
+              <div class="chart-box"><canvas id="chartCityPrice"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Row 2: Power BI Matrix Table with Data Bars + Bedrooms Column -->
+          <div class="grid-1-2" style="margin-top: 20px;">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Harga Median per Jumlah Kamar</div>
+                  <div class="card-desc">Perbandingan segmen kamar tidur pada data terfilter</div>
+                </div>
+              </div>
+              <div class="chart-box"><canvas id="chartPbiBed"></canvas></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Matriks Wilayah (Inline Data Bars)</div>
+                  <div class="card-desc">Klik baris kota untuk mengaktifkan/melepas filter wilayah</div>
+                </div>
+              </div>
+              <div class="table-wrap" style="max-height: 300px; overflow-y: auto;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Kota</th>
+                      <th>Unit (%)</th>
+                      <th>Median Harga</th>
+                      <th>Median LB</th>
+                      <th>MAPE</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pbi-matrix-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 3: Actual vs Predicted (Filtered) + Top 8 Factors -->
+          <div class="grid-2" style="margin-top: 20px;">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Aktual vs Estimasi (Data Terfilter)</div>
+                  <div class="card-desc">Sebaran akurasi model pada subset data yang dipilih</div>
+                </div>
+              </div>
+              <div class="chart-box"><canvas id="chartPbiScatter"></canvas></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Top 8 Faktor Pengaruh Harga (Beta)</div>
+                  <div class="card-desc">Variabel paling dominan dalam model Multiple Linear Regression</div>
+                </div>
+              </div>
+              <div class="chart-box"><canvas id="chartPbiFactors"></canvas></div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top: 20px;">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Log Pembersihan Data (Preprocessing)</div>
+                  <div class="card-desc">Jejak audit pengurangan baris dari data mentah hingga data siap latih</div>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Tahap Pembersihan</th>
+                      <th>Jumlah Baris</th>
+                      <th>Baris Dihapus</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cleaning-log-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Insight Utama Business Intelligence</div>
+                  <div class="card-desc">Temuan langsung dari hasil eksekusi model & dataset aktual</div>
+                </div>
+              </div>
+              <div class="insight-list" id="overview-insights"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: ESTIMATOR -->
+        <section class="tab-panel" id="tab-estimator">
+          <div class="grid-1-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Spesifikasi Rumah</div>
+                  <div class="card-desc">Ubah parameter atau pilih preset untuk melihat estimasi real-time</div>
+                </div>
+              </div>
+
+              <div class="preset-row">
+                <button class="preset-btn" data-preset="depok">Minimalis Depok</button>
+                <button class="preset-btn" data-preset="jaksel">Keluarga Jaksel</button>
+                <button class="preset-btn" data-preset="tangerang">Cluster Tangerang</button>
+                <button class="preset-btn" data-preset="bekasi">Subsidi/Menengah Bekasi</button>
+              </div>
+
+              <form id="estimator-form" class="form-grid">
+                <div class="form-group">
+                  <label>Kota / Wilayah</label>
+                  <select class="form-control" id="in-city" name="city"></select>
+                </div>
+                <div class="form-group">
+                  <label>Sertifikat</label>
+                  <select class="form-control" id="in-certificate" name="certificate"></select>
+                </div>
+                <div class="form-group">
+                  <label>Status Perabot</label>
+                  <select class="form-control" id="in-furnishing" name="furnishing"></select>
+                </div>
+                <div class="form-group">
+                  <label>Daya Listrik (VA)</label>
+                  <input type="number" class="form-control" id="in-electricity" name="electricity" min="450" max="33000"
+                    step="100" value="2200" />
+                </div>
+
+                <div class="form-group full">
+                  <label>Luas Tanah (m²) <span class="val-badge" id="lbl-land">100 m²</span></label>
+                  <input type="range" id="in-land" name="land_size_m2" min="20" max="800" step="5" value="100" />
+                </div>
+                <div class="form-group full">
+                  <label>Luas Bangunan (m²) <span class="val-badge" id="lbl-building">90 m²</span></label>
+                  <input type="range" id="in-building" name="building_size_m2" min="20" max="700" step="5" value="90" />
+                </div>
+
+                <div class="form-group">
+                  <label>Kamar Tidur <span class="val-badge" id="lbl-bedrooms">3</span></label>
+                  <input type="range" id="in-bedrooms" name="bedrooms" min="1" max="10" step="1" value="3" />
+                </div>
+                <div class="form-group">
+                  <label>Kamar Mandi <span class="val-badge" id="lbl-bathrooms">2</span></label>
+                  <input type="range" id="in-bathrooms" name="bathrooms" min="1" max="10" step="1" value="2" />
+                </div>
+                <div class="form-group">
+                  <label>Jumlah Lantai <span class="val-badge" id="lbl-floors">2</span></label>
+                  <input type="range" id="in-floors" name="floors" min="1" max="4" step="1" value="2" />
+                </div>
+                <div class="form-group">
+                  <label>Carport <span class="val-badge" id="lbl-carports">1</span></label>
+                  <input type="range" id="in-carports" name="carports" min="0" max="5" step="1" value="1" />
+                </div>
+                <div class="form-group">
+                  <label>Garasi</label>
+                  <input type="number" class="form-control" id="in-garages" name="garages" min="0" max="5" value="0" />
+                </div>
+                <div class="form-group">
+                  <label>Kamar Pembantu</label>
+                  <input type="number" class="form-control" id="in-maid-bed" name="maid_bedrooms" min="0" max="4"
+                    value="0" />
+                </div>
+              </form>
+            </div>
+
+            <div>
+              <div class="result-hero">
+                <div class="eyebrow">Estimasi Harga Rumah (Multiple Linear Regression)</div>
+                <div class="price-big" id="res-price">Rp -</div>
+                <div class="range-pill" id="res-range">Rentang Kepercayaan 80%: -</div>
+              </div>
+
+              <div class="mini-stats">
+                <div class="mini-stat">
+                  <div class="lbl">Harga / m² Bangunan</div>
+                  <div class="val" id="res-per-building">-</div>
+                </div>
+                <div class="mini-stat">
+                  <div class="lbl">Harga / m² Tanah</div>
+                  <div class="val" id="res-per-land">-</div>
+                </div>
+                <div class="mini-stat">
+                  <div class="lbl">vs Median Kota</div>
+                  <div class="val" id="res-vs-city">-</div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">Simulasi What-If: Pengaruh Luas Bangunan</div>
+                    <div class="card-desc">Proyeksi perubahan harga saat luas bangunan berubah (spesifikasi lain tetap)
+                    </div>
+                  </div>
+                </div>
+                <div class="chart-box" style="height: 220px;"><canvas id="chartWhatIf"></canvas></div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">Breakdown Kontribusi Fitur</div>
+                    <div class="card-desc">Kontribusi masing-masing fitur terhadap estimasi harga</div>
+                  </div>
+                </div>
+                <div class="table-wrap" style="max-height: 240px; overflow-y: auto;">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Fitur</th>
+                        <th>Nilai Input</th>
+                        <th>Koefisien</th>
+                        <th>Kontribusi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="contrib-body"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: EDA -->
+        <section class="tab-panel" id="tab-eda">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Distribusi Harga Rumah (Miliar Rp)</div>
+                  <div class="card-desc" id="eda-skew-price">Skewness: -</div>
+                </div>
+              </div>
+              <div class="chart-box"><canvas id="chartHistPrice"></canvas></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Distribusi log(Harga)</div>
+                  <div class="card-desc" id="eda-skew-log">Skewness: -</div>
+                </div>
+              </div>
+              <div class="chart-box"><canvas id="chartHistLog"></canvas></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Harga vs Luas Tanah (m²)</div>
+                  <div class="card-desc" id="eda-corr-land">Korelasi Pearson r = -</div>
+                </div>
+              </div>
+              <div class="chart-box"><canvas id="chartScatterLand"></canvas></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Harga vs Luas Bangunan (m²)</div>
+                  <div class="card-desc" id="eda-corr-building">Korelasi Pearson r = -</div>
+                </div>
+              </div>
+              <div class="chart-box"><canvas id="chartScatterBuilding"></canvas></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Matriks Korelasi Variabel Numerik</div>
+                <div class="card-desc">Intensitas warna biru laut menunjukkan kekuatan korelasi positif terhadap
+                  variabel lain</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="corr-table" id="corr-matrix-table"></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: MODEL & DIAGNOSTIK -->
+        <section class="tab-panel" id="tab-model">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Perbandingan Evaluasi Model & Baseline (Skala Rupiah)</div>
+                <div class="card-desc" id="cv-summary-text">5-Fold Cross Validation R²: -</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Model</th>
+                    <th>Data</th>
+                    <th>MAE</th>
+                    <th>RMSE</th>
+                    <th>MAPE (%)</th>
+                    <th>R²</th>
+                  </tr>
+                </thead>
+                <tbody id="eval-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Aktual vs Estimasi (Data Testing)</div>
+                  <div class="card-desc">Garis putus-putus menunjukkan prediksi sempurna (Aktual = Estimasi)</div>
+                </div>
+              </div>
+              <div class="chart-box"><canvas id="chartActualPred"></canvas></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Distribusi Residual (Testing)</div>
+                  <div class="card-desc" id="resid-bias-text">Rata-rata bias: -</div>
+                </div>
+              </div>
+              <div class="chart-box"><canvas id="chartResidHist"></canvas></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Uji Asumsi: Residual vs Fitted (Training)</div>
+                  <div class="card-desc" id="diag-hetero-text">Korelasi |residual| dengan fitted: -</div>
+                </div>
+              </div>
+              <div class="chart-box"><canvas id="chartResidFitted"></canvas></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Q-Q Plot Normalitas Residual</div>
+                  <div class="card-desc" id="diag-norm-text">Skewness & Kurtosis residual: -</div>
+                </div>
+              </div>
+              <div class="chart-box"><canvas id="chartQQ"></canvas></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: KOEFISIEN -->
+        <section class="tab-panel" id="tab-coefficients">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">12 Faktor dengan Pengaruh Terbesar (Beta Terstandar)</div>
+                <div class="card-desc">Biru laut = pengaruh positif menaikkan harga | Merah = pengaruh negatif</div>
+              </div>
+            </div>
+            <div class="chart-box tall"><canvas id="chartCoefs"></canvas></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Tabel Lengkap Koefisien Regresi, Signifikansi (p-value) & VIF</div>
+                <div class="card-desc" id="ols-summary-desc">Memuat statistik OLS...</div>
+              </div>
+              <input type="text" class="form-control" id="coef-search" placeholder="Cari fitur..."
+                style="max-width: 220px;" />
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Fitur</th>
+                    <th>Koefisien Asli</th>
+                    <th>Beta Terstandar</th>
+                    <th>Arah</th>
+                    <th>p-value</th>
+                    <th>VIF (Multikolinearitas)</th>
+                  </tr>
+                </thead>
+                <tbody id="coef-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 6: DATA EXPLORER & EKSPOR -->
+        <section class="tab-panel" id="tab-explorer">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Pusat Ekspor CSV (Power BI & Laporan)</div>
+                <div class="card-desc">Semua file output hasil eksekusi pipeline siap diunduh</div>
+              </div>
+            </div>
+            <div class="export-grid" id="export-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Eksplorasi Data Rumah & Hasil Prediksi</div>
+                <div class="card-desc">Bandingkan harga aktual vs estimasi model pada setiap properti</div>
+              </div>
+            </div>
+
+            <div class="toolbar">
+              <select class="form-control" id="exp-city" style="max-width: 190px;">
+                <option value="Semua">Semua Kota</option>
+              </select>
+              <select class="form-control" id="exp-split" style="max-width: 150px;">
+                <option value="Semua">Semua Split</option>
+                <option value="Testing">Testing</option>
+                <option value="Training">Training</option>
+              </select>
+              <select class="form-control" id="exp-sort" style="max-width: 190px;">
+                <option value="Actual_Price">Urut: Harga Aktual</option>
+                <option value="Predicted_Price">Urut: Harga Estimasi</option>
+                <option value="APE_%">Urut: Error (APE %)</option>
+                <option value="building_size_m2">Urut: Luas Bangunan</option>
+                <option value="land_size_m2">Urut: Luas Tanah</option>
+              </select>
+              <input type="text" class="form-control" id="exp-search" placeholder="Cari kota, kecamatan, atau judul..."
+                style="flex: 1; min-width: 200px;" />
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Properti</th>
+                    <th>Kota / Kecamatan</th>
+                    <th>LT / LB (m²)</th>
+                    <th>KT / KM</th>
+                    <th>Split</th>
+                    <th>Harga Aktual</th>
+                    <th>Estimasi Model</th>
+                    <th>APE %</th>
+                  </tr>
+                </thead>
+                <tbody id="explorer-body"></tbody>
+              </table>
+            </div>
+
+            <div class="pagination">
+              <span id="exp-page-info">Halaman 1</span>
+              <div class="page-btns">
+                <button class="btn-outline" id="exp-prev">Sebelumnya</button>
+                <button class="btn-outline" id="exp-next">Berikutnya</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+
+</html>

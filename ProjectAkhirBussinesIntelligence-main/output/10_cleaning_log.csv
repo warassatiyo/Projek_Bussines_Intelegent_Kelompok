@@ -1,0 +1,5 @@
+Tahap,Jumlah_Baris,Baris_Dihapus
+Data mentah,3553,0
+Setelah hapus duplikat,3458,95
+Setelah hapus harga/luas kosong atau <= 0,3457,1
+Setelah hapus outlier (persentil 1-99),3295,162

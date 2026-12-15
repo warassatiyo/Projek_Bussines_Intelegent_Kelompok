@@ -1,0 +1,26 @@
+Fitur,Koefisien,Beta_Terstandar,Arah,Pengaruh_Absolut,p_value,VIF
+building_size_m2,12000945.5476,0.4131,Positif,0.4131,0.0,4.1958
+land_size_m2,9006146.9611,0.3316,Positif,0.3316,0.0,2.9079
+city_Jakarta Utara,4263484379.2175,0.1683,Positif,0.1683,0.0,1.4657
+city_Jakarta Selatan,2743274358.3362,0.1496,Positif,0.1496,0.0,1.6318
+electricity,244775.1054,0.1326,Positif,0.1326,0.0,1.852
+bedrooms,-236669858.6836,-0.0795,Negatif,0.0795,0.0,3.3052
+city_Tangerang,835913696.0455,0.0794,Positif,0.0794,0.0,2.1351
+city_Jakarta Barat,1149777057.053,0.0586,Positif,0.0586,0.0,1.4208
+furnishing_Tidak Diketahui,-715228846.3823,-0.0476,Negatif,0.0476,0.0007,2.5075
+city_Jakarta Pusat,3388763470.5127,0.043,Positif,0.043,0.0,1.0366
+furnishing_Unfurnished,-392462191.8024,-0.0421,Negatif,0.0421,0.0267,4.6413
+garages,196986609.7624,0.0371,Positif,0.0371,0.0001,1.2017
+furnishing_Semi Furnished,-396096961.4162,-0.037,Negatif,0.037,0.0311,3.7809
+bathrooms,95693696.4317,0.0314,Positif,0.0314,0.0839,4.2271
+certificate_Tidak Diketahui,610873883.1498,0.0257,Positif,0.0257,0.0257,1.7063
+city_Jakarta Timur,812017041.2221,0.0229,Positif,0.0229,0.0137,1.1034
+city_Bogor,-211113986.7012,-0.0198,Negatif,0.0198,0.111,1.979
+maid_bathrooms,-140483769.5243,-0.0158,Negatif,0.0158,0.2714,2.6397
+"certificate_Lainnya (Ppjb,Girik,Adat,Dll)",302905666.899,0.0156,Positif,0.0156,0.2111,2.005
+city_Depok,128394910.9022,0.0101,Positif,0.0101,0.3888,1.7509
+carports,43075436.5318,0.0095,Positif,0.0095,0.3482,1.3121
+certificate_Shm - Sertifikat Hak Milik,88391569.2324,0.007,Positif,0.007,0.6208,2.5691
+furnishing_Lainnya,-282972552.2876,-0.0062,Negatif,0.0062,0.5279,1.236
+floors,-45208561.433,-0.0061,Negatif,0.0061,0.5957,1.7197
+maid_bedrooms,32015289.9126,0.0046,Positif,0.0046,0.7518,2.6961

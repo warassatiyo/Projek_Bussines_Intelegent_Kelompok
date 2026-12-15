@@ -1,0 +1,8 @@
+Model,Data,MAE,RMSE,MAPE_%,R2
+MLR A (harga langsung),Training,1124907857.124,2073965202.251,54.624,0.797
+MLR A (harga langsung),Testing,1128945068.171,2071399391.012,56.85,0.784
+MLR B (log harga),Training,1343532304.534,5019797097.583,33.763,-0.19
+MLR B (log harga),Testing,1228243811.388,4415140229.954,32.566,0.017
+Baseline: median harga training,Testing,2228737481.032,4720333044.884,82.895,-0.124
+Baseline: rata-rata harga training,Testing,2750221810.878,4455612475.201,206.651,-0.002
+Baseline: regresi 1 variabel (luas bangunan),Testing,1209076167.657,2361334222.192,49.054,0.719
